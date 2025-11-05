@@ -1,0 +1,115 @@
+<html>
+    <head>
+        <meta charset="utf-8"/>
+        <title>Simple Voting</title>
+    </head>
+    <body>
+        <h1>Student Favorite Program Language</h1>
+        <section>
+        <form id="recordForm">
+            <label>Student ID : </label>
+            <input type="text" id="idInput" placeholder="Enter ID:"><br><br>
+            <label>
+                Name:<br />
+            <input type="text" id="nameInput" required></br>
+            </label><br />
+            <button onclick="login()">Login</button>
+ 
+            <b><p>Program Language</p></b>
+               <select id="ProgramInput" required>
+                        <option value="">---Select Program Language---</option>
+                        <option value="Python">Python</option required>
+                        <option value="Java">Java</option required>
+                        <option value="JavaScript">JavaScript</option required>
+                        <option value="C++">C++</option required>
+</select><br></br>
+            <button type="button" onclick="saveRecord()">Vote</button>
+        </form>
+ 
+        
+        <h2>Saved Records</h2>
+        <table border="1" id="recordsTable">
+            <tr><th>Student ID</th><th>Name</th><th>Program Language</th></tr>
+        </table>
+ 
+        </section>
+        <script>
+            const DB_KEY = 'students_db_v1';
+ 
+            const seedData = [
+                    {id: '24-0612', name: 'Keith John Rico', age: 20, ProgramLang: 'Java'},
+                    {id: '24-0608', name: 'Glenn Mark Gedoria', age: 20, ProgramLang: 'JavaScript'},
+                    {id: '24-0609', name: 'Ace Warren Lagdameo', age: 19, ProgramLang: 'Python'}
+            ];
+                   
+        let db = [];
+        
+        
+        function loadDB() {
+            const raw =localStorage.getItem(DB_KEY);
+            db = [...seedData];
+            saveDB();
+        }
+        function saveDB(){
+            localStorage.setItem(DB_KEY,JSON.stringify(db));
+        }
+        loadDB();
+        displayRecords();
+           
+        function displayRecords(){
+            const table = document.getElementById('recordsTable');
+            table.innerHTML='<tr><th>ID</th><th>Name</th><th>ProgramLang</th><th>Action</th></tr>';//Reset header
+            db.forEach(r=> {
+                table.innerHTML +=
+                `<tr>
+                <td>${r.id}</td>
+                <td>${r.name}</td>
+                <td>${r.ProgramLang}</td>
+                <td>
+                    <button type="button" onclick="deleteRecord('${r.id}')">Delete</button>    
+                </td>
+                </tr>
+                `;
+              
+                    
+            });
+          
+ 
+          
+        }
+ 
+        
+         function showArray(){
+         document.getElementById("output").innerHTML= "<p>Current Array:" + JSON.stringify(fruits)+"<p>";}
+ 
+         function saveRecord(){
+            const id = document.getElementById('idInput').value;
+            const name = document.getElementById('nameInput').value;
+            const ProgramLang = document.getElementById('ProgramInput').value;
+            const newRecord = {id,name,ProgramLang};
+            db.push(newRecord);
+            saveDB();
+            console.log('Record Saved: ',newRecord);
+ 
+            document.getElementById('recordForm').reset();
+            displayRecords();
+        }
+         function deleteRecord(id){
+            const ok = confirm(`Delete record with ID "${id}"?`);
+            if (!ok) return;
+ 
+            const idx=db.findIndex(r=>r.id === id);
+            if (idx === -1){
+                alert('Record not found.');
+            }
+ 
+            db.splice(idx, 1);
+            saveDB();
+            displayRecords();
+        }
+        </script>
+ 
+</body>
+</html>
+ 
+ 
