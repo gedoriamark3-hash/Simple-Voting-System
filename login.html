@@ -1,0 +1,88 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Login</title>
+  <style>
+    body {
+      background-color: #022a02;
+      color: #e0e0e0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      text-align: center;
+      margin-top: 100px;
+    }
+ 
+    h1 {
+      color: white;
+    }
+ 
+    input {
+      width: 60%;
+      padding: 10px;
+      margin: 10px;
+      border-radius: 5px;
+      border: none;
+      outline: none;
+      background-color: #1e2a47;
+      color: #fff;
+      font-size: 16px;
+    }
+ 
+    a {
+      text-decoration: none;
+    }
+ 
+    button {
+      background-color: #007bff;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+ 
+    button:hover {
+      background-color: #00aaff;
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <h1>Student Login</h1>
+ 
+  <form id="loginForm">
+    <input type="text" id="studentId" placeholder="Enter Student ID" /><br />
+    <input type="text" id="studentName" placeholder="Enter Name" /><br /><br />
+ 
+    <a href="vote.html" onclick="saveLoginInfo()">
+      <button type="button">Login</button>
+    </a>
+  </form>
+ 
+  <script>
+    function saveLoginInfo() {
+      const id = document.getElementById("studentId").value.trim();
+      const name = document.getElementById("studentName").value.trim();
+ 
+      if (!id || !name) {
+        alert("Please enter both Student ID and Name.");
+        // Pipigilan ang pagpunta sa vote.html kung kulang
+        event.preventDefault();
+        return;
+      }
+ 
+    const idPattern = /^[0-9-]+$/;
+    if (!idPattern.test(id)) {
+      alert("Student ID must contain only numbers and hyphens.");
+      event.preventDefault();
+      return;
+    }
+ 
+      // I-save sa localStorage
+      localStorage.setItem("currentStudent", JSON.stringify({ id, name }));
+    }
+    
+  </script>
+</body>
+</html>

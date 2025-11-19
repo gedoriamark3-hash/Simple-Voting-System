@@ -1,0 +1,441 @@
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Simple Voting</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #022a02;
+      color: #e0e0e0;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+
+    h1 {
+      background: linear-gradient(90deg, #023b19, #01370f);
+      color: white;
+      padding: 20px 0;
+      margin: 0;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    section {
+      background-color: #0b5210;
+      width: 60%;
+      margin: 40px auto;  
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0px 0px 15px rgba(0, 229, 255, 0.162);
+    }
+
+    select, input[type="text"] {
+      width: 60%;
+      padding: 10px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      background-color: #1e2a47;
+      color: #00eaff;
+    }
+
+    button {
+      background-color: #007bff;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      margin: 10px;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #00aaff;
+      transform: scale(1.05);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background-color: #1f0c5a;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th {
+      background-color: #00bfff;
+      color: white;
+      padding: 10px;
+    }
+
+    td {
+      padding: 8px;
+      border-bottom: 1px solid #333;
+    }
+
+    tr:hover {
+      background-color: #d01a09;
+    }
+
+    #results {
+      background-color: #0a154f;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 20px;
+      font-size: 16px;
+      box-shadow: 0px 0px 10px rgba(0, 255, 255, 0.2);
+      color: #b8e3ff;
+    }
+
+    hr {
+      border: 1px solid #00bfff;
+    }
+
+    .winner {
+      color: #00ffcc;
+      font-weight: bold;
+      text-shadow: 0px 0px 10px #00ffcc;
+    }
+
+    .welcome {
+      color: #00eaff;
+      font-weight: bold;
+    }
+
+    a {
+      color: #00eaff;
+    }
+
+    .edit-input {
+      width: 90%;
+      padding: 4px;
+      border-radius: 3px;
+      border: none;
+      font-size: 14px;
+    }
+
+    .save-btn {
+      background-color: #28a745;
+      margin: 0 2px;
+    }
+
+    .save-btn:hover {
+      background-color: #00ff88;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Student Favorite Programming Language</h1>
+  <section>
+    <div id="welcome" class="welcome"></div>
+    <a href="login.html">← Back to Login</a><br /><br />
+
+    <form id="recordForm">
+      <b><p>Program Language</p></b>
+      <select id="ProgramInput" required>
+        <option value="">---Select Program Language---</option>
+        <option value="Python">Python</option>
+        <option value="Java">Java</option>
+        <option value="JavaScript">JavaScript</option>
+        <option value="C++">C++</option>
+      </select><br /><br />
+      <input type="text" id="newLangInput" placeholder="Add new language" />
+      <button type="button" onclick="addLanguage()">Add Language</button><br /><br />
+
+      <button type="button" onclick="saveRecord()">Vote</button>
+    </form>
+
+    <h2>Saved Records</h2>
+    <table border="1" id="recordsTable">
+      <tr>
+        <th>Student ID</th>
+        <th>Name</th>
+        <th>Program Language</th>
+        <th>Actions</th>
+      </tr>
+    </table>
+
+    <h2>Voting Results</h2>
+    <div id="results"></div>
+    <h2>Manage Poll Languages (Admin)</h2>
+
+    <div id="languageList"></div>
+ 
+     <hr>
+
+     <h2>Voting Controls (Admin)</h2>
+     <p id="votingStatus" style="font-weight:bold; color:#00eaff;"></p>
+    <button onclick="finishVoting()">Finish Voting</button>
+    <button onclick="reopenVoting()">Reopen Voting</button>
+
+<hr>
+
+
+  </section>
+
+  <script>
+const DB_KEY = "students_db_v2"; 
+let db = [];
+let accessType = "admin";        // "admin" or "user"
+let votingFinished = false;      // When true → deletion enabled
+
+const seedData = [
+  { id: "24-0612", name: "Keith John Rico", ProgramLang: "Java" },
+  { id: "24-0608", name: "Glenn Mark Gedoria", ProgramLang: "JavaScript" },
+  { id: "24-0609", name: "Ace Warren Lagdameo", ProgramLang: "Python" },
+];
+
+function loadDB() {
+  const raw = localStorage.getItem(DB_KEY);
+  if (raw) db = JSON.parse(raw);
+  else {
+    db = [...seedData];
+    saveDB();
+  }
+}
+
+function saveDB() {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+
+function getCurrentStudent() {
+  const data = localStorage.getItem("currentStudent");
+  return data ? JSON.parse(data) : null;
+}
+
+loadDB();
+displayRecords();
+showResults();
+updateLanguageList();
+
+const student = getCurrentStudent();
+if (student) {
+  document.getElementById("welcome").innerHTML =
+    "Welcome, " + student.name + " (" + student.id + ")";
+}
+
+function displayRecords() {
+  const table = document.getElementById("recordsTable");
+  table.innerHTML =
+    "<tr><th>ID</th><th>Name</th><th>ProgramLang</th><th>Date</th><th>Actions</th></tr>";
+
+  db.forEach((r, index) => {
+    table.innerHTML += `
+      <tr>
+        <td>${r.id}</td>
+        <td>${r.name}</td>
+        <td>${r.ProgramLang}</td>
+        <td>${r.date || ""}</td>
+        <td>
+          <button onclick="editRecord(${index})">Edit</button>
+          <button onclick="deleteRecord(${index})">Delete</button>
+        </td>
+      </tr>`;
+  });
+}
+
+function saveRecord() {
+  const ProgramLang = document.getElementById("ProgramInput").value;
+
+  if (!ProgramLang) {
+    alert("Please select a programming language.");
+    return;
+  }
+
+  const student = getCurrentStudent();
+  if (!student) {
+    alert("Please login first.");
+    return;
+  }
+
+  const alreadyVoted = db.some((r) => r.id === student.id);
+  if (alreadyVoted) {
+    alert("You have already voted!");
+    return;
+  }
+
+  const newRecord = {
+    id: student.id,
+    name: student.name,
+    ProgramLang,
+    date: new Date().toLocaleString(),
+  };
+
+  db.push(newRecord);
+  saveDB();
+
+  document.getElementById("recordForm").reset();
+  displayRecords();
+  showResults();
+  alert("Vote successfully submitted!");
+}
+
+function showResults() {
+  const voteCounts = {};
+  db.forEach((r) => {
+    voteCounts[r.ProgramLang] = (voteCounts[r.ProgramLang] || 0) + 1;
+  });
+
+  const allLangs = Object.keys(voteCounts);
+  let maxVotes = 0;
+  let winner = "No votes yet.";
+
+  allLangs.forEach((lang) => {
+    if (voteCounts[lang] > maxVotes) {
+      maxVotes = voteCounts[lang];
+      winner = lang;
+    }
+  });
+
+  let resultsHTML = "";
+  allLangs.forEach((lang) => {
+    resultsHTML += `<b>${lang}:</b> ${voteCounts[lang]} votes<br>`;
+  });
+
+  resultsHTML += `<hr><b>Total Voters:</b> ${db.length}<br><br>
+    <span class="winner">🏆 Current Leader: ${winner}</span>`;
+
+  document.getElementById("results").innerHTML = resultsHTML;
+}
+
+function addLanguage() {
+  const newLang = document.getElementById("newLangInput").value.trim();
+  if (!newLang) {
+    alert("Enter a language name to add.");
+    return;
+  }
+
+  const select = document.getElementById("ProgramInput");
+  const exists = Array.from(select.options).some(opt => opt.value === newLang);
+  if (exists) {
+    alert("This language already exists in the dropdown.");
+    return;
+  }
+
+  const option = document.createElement("option");
+  option.value = newLang;
+  option.text = newLang;
+  select.add(option);
+
+  updateLanguageList();
+  document.getElementById("newLangInput").value = "";
+  alert("New language added to poll!");
+}
+
+function updateLanguageList() {
+  const select = document.getElementById("ProgramInput");
+  const container = document.getElementById("languageList");
+
+  container.innerHTML = "";
+
+  Array.from(select.options).forEach(opt => {
+    if (opt.value === "") return; // skip placeholder
+
+    container.innerHTML += `
+      <div style="margin:5px">
+        ${opt.value}
+        ${
+          accessType === "admin"
+            ? `<button onclick="deleteLanguage('${opt.value}')" style="background:red;color:white;">Delete</button>`
+            : ""
+        }
+      </div>
+    `;
+  });
+}
+
+function deleteLanguage(lang) {
+  if (accessType !== "admin") {
+    alert("You do not have permission to delete poll entries.");
+    return;
+  }
+
+  const select = document.getElementById("ProgramInput");
+
+  for (let i = 0; i < select.options.length; i++) {
+    if (select.options[i].value === lang) {
+      select.remove(i);
+      break;
+    }
+  }
+
+  updateLanguageList();
+  alert("Language removed from poll!");
+}
+
+function editRecord(index) {
+  const record = db[index];
+  const newLang = prompt(`Edit programming language for ${record.name}:`, record.ProgramLang);
+  if (newLang && newLang.trim() !== "") {
+    record.ProgramLang = newLang.trim();
+
+    const select = document.getElementById("ProgramInput");
+    const exists = Array.from(select.options).some(opt => opt.value === record.ProgramLang);
+    if (!exists) {
+      const option = document.createElement("option");
+      option.value = record.ProgramLang;
+      option.text = record.ProgramLang;
+      select.add(option);
+      updateLanguageList();
+    }
+
+    saveDB();
+    displayRecords();
+    showResults();
+    alert("Record updated!");
+  }
+}
+
+function deleteRecord(index) {
+  if (!votingFinished) {
+    alert("Cannot delete until the voting is finished.");
+    return;
+  }
+  if (accessType !== "admin") {
+    alert("You do not have permission to delete votes.");
+    return;
+  }
+  if (confirm("Are you sure you want to delete this record?")) {
+    db.splice(index, 1);
+    saveDB();
+    displayRecords();
+    showResults();
+    alert("Record deleted!");
+  }
+}
+
+function finishVoting() {
+  votingFinished = true;
+  alert("Voting has been marked as finished. You can now delete records.");
+}
+
+function finishVoting() {
+  votingFinished = true;
+  updateVotingStatus();
+  alert("Voting has been finished. You may now delete records.");
+}
+
+function reopenVoting() {
+  votingFinished = false;
+  updateVotingStatus();
+  alert("Voting is now OPEN again.");
+}
+
+function updateVotingStatus() {
+  const status = document.getElementById("votingStatus");
+  status.innerHTML = votingFinished
+    ? "🔒 Voting is currently <span style='color:red;'>FINISHED</span>"
+    : "🟢 Voting is currently <span style='color:lightgreen;'>OPEN</span>";
+}
+
+
+</script>
+
+</body>
+</html>
